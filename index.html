@@ -1901,6 +1901,7 @@ function attendanceSummary(sec, date){
            absent: recs.length - present, by: recs.length ? recs[0].by : "", at: recs.length ? recs[0].at : "" };
 }
 function saveRollCall(sec, marks, byName){
+  if (!state.session || state.session.role === "parent") return;
   var t = todayStr(), at = new Date().toTimeString().slice(0,5);
   var recs = loadAttendance().filter(function(r){
     return !(r.date === t && r.sec === sec && r.kind !== "period");
@@ -1915,6 +1916,7 @@ function saveRollCall(sec, marks, byName){
 
 /* period check: same day, same class, same period -> replaced */
 function savePeriodCheck(sec, period, subject, marks, byName){
+  if (!state.session || state.session.role === "parent") return;
   var t = todayStr(), at = new Date().toTimeString().slice(0,5);
   var recs = loadAttendance().filter(function(r){
     return !(r.date === t && r.sec === sec && r.kind === "period" && String(r.period) === String(period));
@@ -2222,6 +2224,7 @@ function findTodayCheck(adm){
 }
 
 function onCheck(){
+  if (!state.session || state.session.role === "parent") return;
   $("checkErr").textContent = "";
   if (!currentStudent){ $("checkErr").textContent = "Enter a valid admission number first."; return; }
   var bagKg = parseFloat($("inpBag").value);
@@ -2981,6 +2984,8 @@ function refreshHomeOverview(){
   $("weekBars").innerHTML=days.map(function(x){return '<div class="week-col" title="'+x.date+': '+x.count+' checks"><span class="week-val">'+x.count+'</span><div class="week-fill" style="height:'+Math.max(3,Math.round(x.count/max*85))+'%"></div><span class="week-label">'+x.date.slice(8,10)+'/'+x.date.slice(5,7)+'</span></div>'}).join('');
 }
 function showView(view, skipHistory){
+  // A parent must never land on a staff screen, including via saved navigation history.
+  if (state.session && state.session.role === "parent") view = "parent";
   if(view === "home") refreshHomeOverview();
   var s = state.session;
   var loggedIn = !!s;
@@ -3086,10 +3091,13 @@ function enterApp(){
     av.textContent = initialsOf(s.name); av.title = "Signed in as class teacher";
   }
 
-  if (state.intent){ state.view = state.intent; state.intent = null; }
-  if (s.role === "parent" && (!state.view || state.view === "login" || state.view === "home")){
+  if (s.role === "parent"){
+    state.intent = null;
     state.view = "parent";
-  } else if (!state.view || state.view === "login" || state.view === "home"){
+  } else {
+    if (state.intent){ state.view = state.intent; state.intent = null; }
+  }
+  if (s.role !== "parent" && (!state.view || state.view === "login" || state.view === "home")){
     state.view = "home";
   }
   showView(state.view);
